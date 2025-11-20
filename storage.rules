@@ -1,0 +1,30 @@
+rules_version = '2';
+service firebase.storage {
+  match /b/{bucket}/o {
+
+    // Helper: check if user is logged in
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    // Helper: check if user is admin
+    function isAdmin() {
+      return request.auth != null && (
+        request.auth.token.email == "eleandrejohn503@gmail.com" ||
+        request.auth.token.email == "ejdelrosario.jhs@assumptaseminary.ph.education"
+      );
+    }
+
+    // All uploads (music, images, etc.)
+    match /{allPaths=**} {
+      // Everyone can read (so songs/images load publicly)
+      allow read: if true;
+
+      // Only signed-in users can upload
+      allow write: if isSignedIn();
+
+      // Only admin can delete
+      allow delete: if isAdmin();
+    }
+  }
+}

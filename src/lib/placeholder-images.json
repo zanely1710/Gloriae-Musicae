@@ -1,0 +1,22 @@
+{
+  "placeholderImages": [
+    {
+      "id": "hero-celestial",
+      "description": "A beautiful celestial galaxy with nebulae and stars, in deep indigo and golden tones.",
+      "imageUrl": "https://images.unsplash.com/photo-1534796636912-3b95b3ab5986?crop=entropy&cs=tinysrgb&fit=max&fm=jpg&ixid=M3w3NDE5ODJ8MHwxfHNlYXJjaHwxfHxjZWxlc3RpYWwlMjBnYWxheHl8ZW58MHx8fHwxNzYxMzc2MTYyfDA&ixlib=rb-4.1.0&q=80&w=1920",
+      "imageHint": "celestial galaxy"
+    },
+    {
+      "id": "eleandre-portrait",
+      "description": "A portrait of Eleandre John Del Rosario, a young 14-year-old seminarian, looking thoughtful and kind.",
+      "imageUrl": "https://i.ibb.co/k6qPcLMX/1R9A0745.jpg",
+      "imageHint": "young man portrait"
+    },
+    {
+      "id": "music-thumbnail",
+      "description": "An abstract representation of musical notes on a sheet.",
+      "imageUrl": "https://images.unsplash.com/photo-1648461513577-8521ecdf50c5?crop=entropy&cs=tinysrgb&fit=max&fm=jpg&ixid=M3w3NDE5ODJ8MHwxfHNlYXJjaHw4fHxtdXNpYyUyMHNoZWV0fGVufDB8fHx8MTc2MTM0NDM1MXww&ixlib=rb-4.1.0&q=80&w=1080",
+      "imageHint": "music sheet"
+    }
+  ]
+}

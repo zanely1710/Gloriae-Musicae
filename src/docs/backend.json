@@ -1,0 +1,145 @@
+
+{
+  "entities": {
+    "UserProfile": {
+      "title": "UserProfile",
+      "type": "object",
+      "description": "Represents a user's profile in the system.",
+      "properties": {
+        "uid": { "type": "string" },
+        "email": { "type": "string", "format": "email" },
+        "displayName": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "lastLoginAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["uid", "email", "displayName", "createdAt"]
+    },
+    "MusicSheet": {
+      "title": "MusicSheet",
+      "type": "object",
+      "description": "Represents a music sheet with associated details.",
+      "properties": {
+        "id": {
+          "type": "string",
+          "description": "Unique identifier for the music sheet."
+        },
+        "title": {
+          "type": "string",
+          "description": "Title of the music sheet."
+        },
+        "category": {
+          "type": "string",
+          "description": "Category of the music sheet (e.g., Entrance, Offertory)."
+        },
+        "composer": {
+          "type": "string",
+          "description": "Composer of the music sheet."
+        },
+        "description": {
+          "type": "string",
+          "description": "Description of the music sheet."
+        },
+        "fileURL": {
+          "type": "string",
+          "description": "URL of the music sheet file in Firebase Storage.",
+          "format": "uri"
+        },
+        "thumbnailURL": {
+          "type": "string",
+          "description": "URL of the music sheet thumbnail in Firebase Storage.",
+          "format": "uri"
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Timestamp when the music sheet was created."
+        }
+      },
+      "required": [
+        "id",
+        "title",
+        "category",
+        "composer",
+        "description",
+        "fileURL",
+        "thumbnailURL",
+        "createdAt"
+      ]
+    },
+    "Category": {
+      "title": "Category",
+      "type": "object",
+      "description": "Represents a music sheet category.",
+      "properties": {
+        "name": {
+          "type": "string",
+          "description": "The name of the category."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Timestamp when the category was created."
+        }
+      },
+      "required": [
+        "name",
+        "createdAt"
+      ]
+    },
+    "SongRequest": {
+      "title": "SongRequest",
+      "type": "object",
+      "description": "Represents a user's request for a new music sheet.",
+      "properties": {
+        "title": { "type": "string" },
+        "composer": { "type": "string" },
+        "requesterId": { "type": "string" },
+        "requesterName": { "type": "string" },
+        "status": { "type": "string", "enum": ["pending", "completed"] },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["title", "composer", "requesterId", "requesterName", "status", "createdAt"]
+    },
+    "Notification": {
+      "title": "Notification",
+      "type": "object",
+      "description": "Represents a notification for a user.",
+      "properties": {
+        "title": { "type": "string" },
+        "message": { "type": "string" },
+        "isRead": { "type": "boolean" },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["title", "message", "isRead", "createdAt"]
+    }
+  },
+  "auth": {
+    "providers": [
+      "password",
+      "anonymous",
+      "google.com"
+    ]
+  },
+  "firestore": {
+    "/users/{userId}": {
+        "schema": { "$ref": "#/entities/UserProfile" },
+        "description": "Stores user profile information."
+    },
+    "/music_sheets/{musicSheetId}": {
+      "schema": { "$ref": "#/entities/MusicSheet" },
+      "description": "Stores music sheet details. Downloadable by all users. Manageable by admins."
+    },
+    "/categories/{categoryId}": {
+      "schema": { "$ref": "#/entities/Category" },
+      "description": "Stores music sheet categories. Manageable by admins."
+    },
+    "/song_requests/{requestId}": {
+      "schema": { "$ref": "#/entities/SongRequest" },
+      "description": "Stores user song requests. Writable by users, readable/manageable by admins."
+    },
+    "/users/{userId}/notifications/{notificationId}": {
+      "schema": { "$ref": "#/entities/Notification" },
+      "description": "Stores notifications for individual users."
+    }
+  }
+}

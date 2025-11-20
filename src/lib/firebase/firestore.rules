@@ -1,0 +1,68 @@
+/**
+ * @fileoverview Firestore Security Rules for the application.
+ *
+ * Core Philosophy:
+ * This ruleset prioritizes security by enforcing role-based access control.
+ * Admin privileges are granted based on the existence of a document in the `/roles_admin/{userId}` collection.
+ * All music sheets are downloadable by all users, but creation, update, and deletion are restricted to admins.
+ *
+ * Data Structure:
+ * - `/music_sheets/{musicSheetId}`: Stores music sheet details.
+ * - `/roles_admin/{userId}`: Indicates admin status for a user.
+ *
+ * Key Security Decisions:
+ * - Admin privileges are determined by the existence of a document in `/roles_admin/{userId}`, avoiding `get()` calls for authorization.
+ * - Listing music sheets is allowed for all users.
+ */
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    /**
+     * @description Manages access to music sheet documents. Music sheets are publicly readable, but only admins can create, update, or delete them.
+     * @path /music_sheets/{musicSheetId}
+     * @allow (get, list): Any user can retrieve or list music sheets.
+     * @allow (create, update, delete): Only admins can create, update, or delete music sheets.
+     * @deny (create, update, delete): Non-admins cannot create, update, or delete music sheets.
+     * @principle Enforces role-based access control for music sheet management.
+     */
+    match /music_sheets/{musicSheetId} {
+      allow get, list: if true;
+      allow create: if isSignedIn() && isAdmin();
+      allow update: if isSignedIn() && isAdmin();
+      allow delete: if isSignedIn() && isAdmin();
+    }
+
+    /**
+     * @description Manages admin roles. Only a user whose ID matches the document ID can create their admin role. No updates or deletes allowed.
+     * @path /roles_admin/{userId}
+     * @allow (create): A user can create their own admin role.
+     * @deny (get, list, update, delete): No one can get, list, update, or delete admin roles through direct requests.  Admin roles are managed through other backend processes.
+     * @principle Restricts admin role creation to the user themselves; other operations are denied to prevent unauthorized modifications.
+     */
+    match /roles_admin/{userId} {
+      allow get: if false;
+      allow list: if false;
+      allow create: if isSignedIn() && request.auth.uid == userId;
+      allow update: if false;
+      allow delete: if false;
+    }
+
+    // Helper functions
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isAdmin() {
+      return exists(/databases/$(database)/documents/roles_admin/$(request.auth.uid));
+    }
+
+    function isOwner(userId) {
+      return request.auth.uid == userId;
+    }
+
+    function isExistingOwner(userId) {
+        return isOwner(userId) && resource != null;
+    }
+  }
+}

@@ -1,0 +1,96 @@
+
+{
+  "entities": {
+    "MusicSheet": {
+      "title": "MusicSheet",
+      "type": "object",
+      "description": "Represents a music sheet with associated details.",
+      "properties": {
+        "id": {
+          "type": "string",
+          "description": "Unique identifier for the music sheet."
+        },
+        "title": {
+          "type": "string",
+          "description": "Title of the music sheet."
+        },
+        "category": {
+          "type": "string",
+          "description": "Category of the music sheet (e.g., Entrance, Offertory)."
+        },
+        "composer": {
+          "type": "string",
+          "description": "Composer of the music sheet."
+        },
+        "description": {
+          "type": "string",
+          "description": "Description of the music sheet."
+        },
+        "fileURL": {
+          "type": "string",
+          "description": "URL of the music sheet file in Firebase Storage.",
+          "format": "uri"
+        },
+        "thumbnailURL": {
+          "type": "string",
+          "description": "URL of the music sheet thumbnail in Firebase Storage.",
+          "format": "uri"
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Timestamp when the music sheet was created."
+        }
+      },
+      "required": [
+        "id",
+        "title",
+        "category",
+        "composer",
+        "description",
+        "fileURL",
+        "thumbnailURL",
+        "createdAt"
+      ]
+    },
+    "Category": {
+      "title": "Category",
+      "type": "object",
+      "description": "Represents a music sheet category.",
+      "properties": {
+        "name": {
+          "type": "string",
+          "description": "The name of the category."
+        },
+        "createdAt": {
+            "type": "string",
+            "format": "date-time",
+            "description": "Timestamp when the category was created."
+        }
+      },
+      "required": [
+        "name",
+        "createdAt"
+      ]
+    }
+  },
+  "auth": {
+    "providers": [
+      "password",
+      "anonymous",
+      "google.com"
+    ]
+  },
+  "firestore": {
+    "/music_sheets/{musicSheetId}": {
+      "schema": { "$ref": "#/entities/MusicSheet" },
+      "description": "Stores music sheet details. Downloadable by all users. Manageable by admins."
+    },
+    "/categories/{categoryId}": {
+      "schema": { "$ref": "#/entities/Category" },
+      "description": "Stores music sheet categories. Manageable by admins."
+    }
+  }
+}
+
+    

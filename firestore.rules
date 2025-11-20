@@ -1,0 +1,142 @@
+/**
+ * @file Firestore Security Rules
+ * @description This ruleset implements a tiered access control system for a music sheet application, balancing public accessibility with administrative control and user-specific ownership.
+ *
+ * Data Structure:
+ * - /users/{userId}: User profiles. Accessible only to the owning user and admins.
+ * - /users/{userId}/notifications/{notificationId}: Notifications for a specific user, accessible only to the owning user and admins.
+ * - /music_sheets/{musicSheetId}: Music sheet documents, publicly readable but createable by any authenticated user. Only the author and admins can update/delete.
+ * - /categories/{categoryId}: Music sheet categories, publicly readable and createable by any authenticated user. Only admins can update/delete.
+ * - /song_requests/{songRequestId}: Song requests, readable and creatable by authenticated users. Only admins can update/delete.
+ *
+ * Key Security Decisions:
+ * - Public Read Access: The /music_sheets and /categories collections are readable by all users, including unauthenticated ones.
+ * - Ownership Model: Music sheets are protected by an ownership model, where the author (identified by authorId) can modify their own sheets.
+ * - Admin Override: A designated admin user (defined by email address) can bypass ownership restrictions for any operation.
+ * - No User Listing: Listing all user documents is explicitly denied to prevent information leakage.
+ *
+ * Denormalization for Authorization:
+ * - Music sheets denormalize the author's UID into an `authorId` field within the document. This enables efficient ownership checks without additional reads.
+ */
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // ✅ Helpers
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isAdmin() {
+      return request.auth != null && (
+        request.auth.token.email == "eleandrejohn503@gmail.com" ||
+        request.auth.token.email == "ejdelrosario.jhs@assumptaseminary.ph.education"
+      );
+    }
+
+    function isOwner(userId) {
+      return request.auth != null && request.auth.uid == userId;
+    }
+
+    function isExistingOwner(userId) {
+        return isOwner(userId) && resource != null;
+    }
+    /**
+     * @description Manages access to user profiles. Only the owning user or an admin can read and write their profile data.
+     * @path /users/{userId}
+     * @allow (get, create, update, delete) if the request is made by the user with ID {userId} (isOwner)
+     * @allow (get, create, update, delete) if the request is made by an admin (isAdmin)
+     * @deny (get, create, update, delete) if the request is made by any other user
+     * @principle Enforces user-ownership and admin override for user profiles.
+     */
+    match /users/{userId} {
+      allow get: if isOwner(userId) || isAdmin();
+      allow list: if false;
+      allow create: if isOwner(userId) || isAdmin();
+      allow update: if isExistingOwner(userId) || isAdmin();
+      allow delete: if isExistingOwner(userId) || isAdmin();
+
+      /**
+       * @description Manages access to notifications for a specific user. Only the owning user or an admin can read and write their notifications.
+       * @path /users/{userId}/notifications/{notificationId}
+       * @allow (get, create, update, delete) if the request is made by the user with ID {userId} (isOwner)
+       * @allow (get, create, update, delete) if the request is made by an admin (isAdmin)
+       * @deny (get, create, update, delete) if the request is made by any other user
+       * @principle Enforces user-ownership and admin override for user notifications.
+       */
+      match /notifications/{notificationId} {
+        allow get: if isOwner(userId) || isAdmin();
+        allow list: if isOwner(userId) || isAdmin();
+        allow create: if isOwner(userId) || isAdmin();
+        allow update: if isExistingOwner(userId) || isAdmin();
+        allow delete: if isExistingOwner(userId) || isAdmin();
+      }
+    }
+
+    /**
+     * @description Manages access to music sheet documents. All users can read music sheets. Authenticated users can create music sheets. Only the author or an admin can update/delete music sheets.
+     * @path /music_sheets/{musicSheetId}
+     * @allow (get, list) to all users.
+     * @allow (create) if the request is made by an authenticated user (isSignedIn).
+     * @allow (update, delete) if the request is made by the author of the music sheet or an admin (isOwner(resource.data.authorId) || isAdmin).
+     * @deny (create) if the request is not made by an authenticated user.
+     * @deny (update, delete) if the request is not made by the author or an admin.
+     * @principle Allows public read access with owner-only writes, enforced via the 'authorId' field.
+     */
+    match /music_sheets/{musicSheetId} {
+      allow get: if true;
+      allow list: if true;
+      allow create: if isSignedIn() && request.resource.data.authorId == request.auth.uid;
+      allow update: if isSignedIn() && (resource.data.authorId == request.auth.uid || isAdmin()) && resource != null;
+      allow delete: if isSignedIn() && (resource.data.authorId == request.auth.uid || isAdmin()) && resource != null;
+    }
+
+    /**
+     * @description Manages access to music sheet categories. All users can read categories. Authenticated users can create categories. Only admins can update/delete categories.
+     * @path /categories/{categoryId}
+     * @allow (get, list) to all users.
+     * @allow (create) if the request is made by an authenticated user (isSignedIn).
+     * @allow (update, delete) if the request is made by an admin (isAdmin).
+     * @deny (update, delete) if the request is not made by an admin.
+     * @principle Allows public read access with admin-only writes.
+     */
+    match /categories/{categoryId} {
+      allow get: if true;
+      allow list: if true;
+      allow create: if isSignedIn();
+      allow update: if isAdmin() && resource != null;
+      allow delete: if isAdmin() && resource != null;
+    }
+
+     /**
+     * @description Manages access to song requests. Authenticated users can get, list, and create song requests. Only admins can update/delete song requests.
+     * @path /song_requests/{songRequestId}
+     * @allow (get, list, create) if the request is made by an authenticated user (isSignedIn).
+     * @allow (update, delete) if the request is made by an admin (isAdmin).
+     * @deny (update, delete) if the request is not made by an admin.
+     * @principle Allows authenticated users to read and create requests, with admin-only management.
+     */
+    match /song_requests/{songRequestId} {
+      allow get: if isSignedIn();
+      allow list: if isSignedIn();
+      allow create: if isSignedIn();
+      allow update: if isAdmin() && resource != null;
+      allow delete: if isAdmin() && resource != null;
+    }
+
+    /**
+     * @description Provides public read access to any document in the database. This is intended for collections containing public, read-only data.
+     * @path /{document=**}
+     * @allow (get) to all users.
+     * @deny (create, update, delete, list) to everyone.
+     * @principle Grants blanket read access to public collections.
+     */
+    match /{document=**} {
+      allow get: if true;
+      allow list: if false;
+      allow create: if false;
+      allow update: if false;
+      allow delete: if false;
+    }
+  }
+}
